@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy import BigInteger, CheckConstraint, Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.base_models import Base, TimestampMixin
+from app.core.base_models import Base, TimestampMixin, UUIDv7PKMixin
 
 
 class GenerationStatus(enum.StrEnum):
@@ -13,13 +13,11 @@ class GenerationStatus(enum.StrEnum):
     FAILED = "failed"
 
 
-class Generation(TimestampMixin, Base):
+class Generation(UUIDv7PKMixin, TimestampMixin, Base):
     __tablename__ = "generation"
     __table_args__ = (CheckConstraint("cost > 0", name="cost_positive"),)
 
-    # UUID, а не автоинкремент: id уходит наружу в URL и не должен быть перебираемым
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("account.user_id", ondelete="RESTRICT"),
         nullable=False,
         index=True,

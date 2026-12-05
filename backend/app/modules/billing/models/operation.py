@@ -6,13 +6,12 @@ from sqlalchemy import (
     CheckConstraint,
     Enum,
     ForeignKey,
-    Identity,
     String,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.base_models import Base, CreatedAtMixin
+from app.core.base_models import Base, CreatedAtMixin, UUIDv7PKMixin
 
 
 class OperationType(enum.StrEnum):
@@ -21,7 +20,7 @@ class OperationType(enum.StrEnum):
     REFUND = "refund"  # возврат за неудачную генерацию, amount > 0
 
 
-class Operation(CreatedAtMixin, Base):
+class Operation(UUIDv7PKMixin, CreatedAtMixin, Base):
     """Журнал движения кредитов. Записи только добавляются, не меняются.
 
     amount хранится со знаком, поэтому сумма всех операций пользователя = его баланс.
@@ -47,8 +46,7 @@ class Operation(CreatedAtMixin, Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
-    user_id: Mapped[int] = mapped_column(
+    user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("account.user_id", ondelete="RESTRICT"),
         nullable=False,
         index=True,

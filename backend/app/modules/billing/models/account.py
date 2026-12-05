@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import BigInteger, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -13,6 +15,7 @@ class Account(TimestampMixin, Base):
         CheckConstraint("balance >= 0", name="balance_non_negative"),
     )
 
-    # Пользователей как сущности в задании нет, поэтому user_id и есть ключ счёта
-    user_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    # Внешний id пользователя (UUID) из системы, которая владеет пользователями.
+    # Сервис его не генерирует, а только принимает, поэтому server_default нет.
+    user_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     balance: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")

@@ -1,6 +1,7 @@
+import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import DateTime, MetaData, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Предсказуемые имена ограничений и индексов: alembic сможет корректно их удалять
@@ -15,6 +16,16 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class UUIDv7PKMixin:
+    """Первичный ключ UUIDv7, генерирует PostgreSQL 18 (функция uuidv7()).
+
+    UUIDv7 начинается с метки времени: id упорядочены по моменту создания и вставляются
+    в конец B-tree индекса, как автоинкремент, но не перебираемы и не раскрывают число записей.
+    """
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, server_default=text("uuidv7()"))
 
 
 class CreatedAtMixin:
