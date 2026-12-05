@@ -1,17 +1,24 @@
 docker_compose := docker compose -f docker-compose.yml
 backend_exec := $(docker_compose) exec backend
 
-.PHONY: up rebuild down destroy logs app-bash psql test lint alembic autogenerate upgrade downgrade
+.PHONY: build rebuild up down reup destroy logs app-bash psql test lint alembic autogenerate upgrade downgrade
 
 # Сборка и запуск (миграции применяются при старте backend)
-up:
+build:
 	$(docker_compose) up -d --build $(c)
 
 rebuild:
 	$(docker_compose) up -d --build --force-recreate $(c)
 
+up:
+	$(docker_compose) up -d $(c)
+
 down:
 	$(docker_compose) down $(c)
+
+reup:
+	$(docker_compose) down $(c)
+	$(docker_compose) up -d --build $(c)
 
 # Остановить и удалить вместе с данными БД
 destroy:
@@ -26,9 +33,10 @@ app-bash:
 psql:
 	$(docker_compose) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-# Тесты гоняются внутри контейнера против настоящего PostgreSQL
+# Тесты в отдельном одноразовом контейнере, без запуска postgres.
+# Доступ к БД из тестов отключён в backend/tests/conftest.py
 test:
-	$(backend_exec) pytest $(c)
+	$(docker_compose) run --rm --no-deps backend pytest $(c)
 
 lint:
 	$(backend_exec) sh -c "black --check . && flake8 ."
