@@ -28,6 +28,17 @@ docker compose up -d --build
 - API: http://localhost:8000
 - Swagger: http://localhost:8000/docs
 
+**`password authentication failed` в логах backend.** Postgres задаёт пользователя и пароль только
+при первой инициализации тома данных. Если `.env` поменяли после первого запуска (или в Docker уже
+есть том проекта с таким же именем папки), пароль в томе старый. Пересоздать том (данные БД удалятся):
+
+```bash
+docker compose down -v && docker compose up -d --build
+```
+
+Второй экземпляр проекта рядом с первым запускается под другим именем проекта и на других портах
+(`BACKEND_HOST_PORT`, `POSTGRES_HOST_PORT` в `.env`): `docker compose -p <имя> up -d --build`.
+
 ## API
 
 ### `POST /topup` — пополнение

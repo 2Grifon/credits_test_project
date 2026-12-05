@@ -7,7 +7,6 @@ x-db-env: &db-env
 
 services:
   backend:
-    container_name: credits_test_project_backend
     build: backend/
     restart: unless-stopped
     # Миграции применяются автоматически при старте контейнера
@@ -25,7 +24,6 @@ services:
         condition: service_healthy
 
   postgres:
-    container_name: credits_test_project_postgres
     image: postgres:18.4-alpine
     restart: unless-stopped
     environment: *db-env
