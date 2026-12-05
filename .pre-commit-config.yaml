@@ -1,0 +1,24 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+        exclude: alembic/versions/.*
+      - id: trailing-whitespace
+        exclude: alembic/versions/.*
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: check-ast
+
+  - repo: https://github.com/psf/black
+    rev: 26.10.1
+    hooks:
+      - id: black
+        exclude: alembic/versions/.*
+
+  - repo: https://github.com/PyCQA/flake8
+    rev: 7.5.0
+    hooks:
+      - id: flake8
+        args: [--config=backend/.flake8]
+        exclude: alembic/versions/.*

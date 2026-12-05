@@ -1,0 +1,41 @@
+x-db-env: &db-env
+  POSTGRES_DB: ${POSTGRES_DB:-credits}
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+
+services:
+  backend:
+    container_name: credits_test_project_backend
+    build: backend/
+    restart: unless-stopped
+    # Миграции применяются автоматически при старте контейнера
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - ./backend:/backend/
+    ports:
+      - "${BACKEND_HOST_PORT:-8000}:8000"
+    environment:
+      <<: *db-env
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    container_name: credits_test_project_postgres
+    image: postgres:18.4-alpine
+    restart: unless-stopped
+    environment: *db-env
+    volumes:
+      - postgresql-data:/var/lib/postgresql
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  postgresql-data:
