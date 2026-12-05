@@ -16,6 +16,9 @@ class GenerationStatus(enum.StrEnum):
 class Generation(UUIDv7PKMixin, TimestampMixin, Base):
     __tablename__ = "generation"
     __table_args__ = (CheckConstraint("cost > 0", name="cost_positive"),)
+    # updated_at ставит БД при UPDATE; без eager_defaults SQLAlchemy попытается догрузить его
+    # отдельным ленивым запросом, а в async это ошибка. С ним значение придёт через RETURNING.
+    __mapper_args__ = {"eager_defaults": True}
 
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("account.user_id", ondelete="RESTRICT"),

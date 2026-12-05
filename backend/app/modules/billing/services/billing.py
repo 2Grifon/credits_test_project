@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.core.db import SessionDep
-from app.core.exceptions import ConflictException
+from app.core.exceptions import ConflictException, PaymentRequiredException
 from app.modules.billing.models import Account, Operation, OperationType
 
 
@@ -46,13 +46,7 @@ class BillingService:
         if operation is None:
             return await self._replay_topup(user_id, payment_id, amount)
 
-        # 3. Атомарное изменение баланса в самой БД, без чтения значения в Python
-        balance = await self.session.scalar(
-            update(Account)
-            .where(Account.user_id == user_id)
-            .values(balance=Account.balance + amount)
-            .returning(Account.balance)
-        )
+        balance = await self.deposit(user_id, amount)
         await self.session.commit()
         return TopupResult(operation=operation, balance=balance, created=True)
 
@@ -68,6 +62,50 @@ class BillingService:
         balance = await self._get_balance(user_id)
         await self.session.commit()
         return TopupResult(operation=existing, balance=balance, created=False)
+
+    # Примитивы ниже не коммитят: их вызывает другой сервис (generations) внутри своей
+    # транзакции, чтобы движение денег и смена статуса генерации прошли атомарно.
+
+    async def withdraw(self, user_id: uuid.UUID, amount: int) -> int:
+        """Списывает amount, если хватает. Возвращает новый баланс, иначе 402.
+
+        Проверка и списание — один UPDATE с условием в WHERE, а не "прочитать, сравнить,
+        записать". UPDATE блокирует строку счёта: параллельный запрос ждёт, а после коммита
+        первого Postgres перепроверяет balance >= amount уже на новом значении.
+        Поэтому два одновременных списания не уведут баланс в минус.
+        """
+        balance = await self.session.scalar(
+            update(Account)
+            .where(Account.user_id == user_id, Account.balance >= amount)
+            .values(balance=Account.balance - amount)
+            .returning(Account.balance)
+        )
+        if balance is None:  # нет счёта или не хватает кредитов
+            raise PaymentRequiredException()
+        return balance
+
+    async def deposit(self, user_id: uuid.UUID, amount: int) -> int:
+        """Зачисляет amount атомарно в самой БД, без чтения баланса в Python."""
+        return await self.session.scalar(
+            update(Account)
+            .where(Account.user_id == user_id)
+            .values(balance=Account.balance + amount)
+            .returning(Account.balance)
+        )
+
+    async def add_operation(
+        self,
+        user_id: uuid.UUID,
+        type_: OperationType,
+        amount: int,
+        generation_id: uuid.UUID,
+    ) -> Operation:
+        """Запись о списании или возврате за генерацию в журнал."""
+        return await self.session.scalar(
+            insert(Operation)
+            .values(user_id=user_id, type=type_, amount=amount, generation_id=generation_id)
+            .returning(Operation)
+        )
 
     async def get_balance(self, user_id: uuid.UUID, limit: int) -> tuple[int, list[Operation]]:
         """Баланс и последние операции. Нет счёта — баланс 0 и пустой список."""
