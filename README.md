@@ -87,11 +87,29 @@ docker compose up -d --build
 
 ## Тесты
 
-Тесты запускаются в одноразовом контейнере, без БД (доступ к PostgreSQL из тестов отключён):
-
 ```bash
 make test
 ```
+
+(нужен заполненный `.env`). Тесты идут в одноразовом контейнере против **настоящего PostgreSQL**,
+но в отдельной базе `<POSTGRES_DB>_test`: она пересоздаётся на каждый прогон, схему создают
+миграции Alembic, таблицы очищаются перед каждым тестом. Рабочая база не затрагивается —
+`conftest.py` подменяет имя БД до импорта приложения и падает, если оно совпадёт с рабочим.
+
+Почему не SQLite и не мок: защита от гонок держится на механизмах Postgres (блокировка строки
+в `UPDATE`, `SELECT … FOR UPDATE`, `ON CONFLICT`, `CHECK`, `UNIQUE`), без них тест на
+параллельное списание ничего не проверит.
+
+| Сценарий из задания | Тесты |
+|---|---|
+| Недостаток кредитов | `test_generations.py::test_not_enough_credits_is_402` |
+| Повторный `payment_id` | `test_topup.py::test_repeated_payment_id_does_not_credit_twice`, `…parallel_requests_with_same_payment_id…` |
+| Возврат при ошибке | `test_generations.py::test_ok_false_marks_failed_and_refunds` |
+| Повторный `complete` | `test_generations.py::test_repeated_complete_with_same_result_changes_nothing`, `…parallel_failed_completes_refund_once` |
+| Параллельное списание | `test_generations.py::test_parallel_charges_never_overspend` |
+
+Тест на параллельное списание проверен «от обратного»: на наивной реализации
+«прочитать баланс → проверить → записать» он падает (проходят все 30 генераций из 30 вместо 10).
 
 ## Команды make
 

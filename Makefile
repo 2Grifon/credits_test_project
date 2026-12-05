@@ -33,10 +33,10 @@ app-bash:
 psql:
 	$(docker_compose) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
-# Тесты в отдельном одноразовом контейнере, без запуска postgres.
-# Доступ к БД из тестов отключён в backend/tests/conftest.py
+# Тесты в одноразовом контейнере против настоящего PostgreSQL, в отдельной базе
+# <POSTGRES_DB>_test (пересоздаётся на каждый прогон). Postgres поднимется сам, если не запущен.
 test:
-	$(docker_compose) run --rm --no-deps backend pytest $(c)
+	$(docker_compose) run --rm backend pytest $(c)
 
 lint:
 	$(backend_exec) sh -c "black --check . && flake8 ."
