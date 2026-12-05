@@ -45,8 +45,9 @@ lint:
 alembic:
 	$(backend_exec) alembic $(c)
 
+# --user: файл миграции создаётся от текущего пользователя хоста, а не от root
 autogenerate:
-	$(backend_exec) alembic revision --autogenerate -m "$(m)"
+	$(docker_compose) exec --user $$(id -u):$$(id -g) backend alembic revision --autogenerate -m "$(m)"
 
 upgrade:
 	$(backend_exec) alembic upgrade head
