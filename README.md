@@ -5,18 +5,25 @@
 
 ## Запуск
 
-Нужны Docker и Docker Compose. Одна команда:
+Нужны Docker и Docker Compose.
+
+1. Создать `.env` из шаблона и задать `POSTGRES_PASSWORD`:
+
+```bash
+cp default.env .env
+```
+
+2. Собрать и запустить (или `make build`):
 
 ```bash
 docker compose up -d --build
 ```
 
-(или `make up`). Миграции применяются автоматически при старте backend.
+Миграции применяются автоматически при старте backend. Без `.env` или с пустым
+`POSTGRES_PASSWORD` compose откажется запускаться: значений по умолчанию для БД нет намеренно.
 
 - API: http://localhost:8000
 - Swagger: http://localhost:8000/docs
-
-`.env` не обязателен. Чтобы поменять порты или параметры БД: `cp default.env .env` и отредактировать.
 
 ## Тесты
 
@@ -28,7 +35,7 @@ make test
 
 ## Команды make
 
-- `up` / `rebuild` / `down` — сборка и запуск / пересборка / остановка
+- `build` / `rebuild` / `up` / `down` / `reup` — сборка и запуск / пересборка / запуск без сборки / остановка / перезапуск со сборкой
 - `destroy` — остановка с удалением данных БД
 - `logs`, `app-bash`, `psql`
 - `test`, `lint`
